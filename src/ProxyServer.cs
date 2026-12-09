@@ -18,7 +18,7 @@ namespace DRBypass
     internal sealed class ProxyServer
     {
         // Bu son eklerle biten alan adlarinda her zaman TLS kaydi bolunur.
-        private static readonly string[] SplitSuffixes =
+        internal static readonly string[] SplitSuffixes =
         {
             "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media",
             "discordcdn.com", "discord.dev", "discord.new", "discord.gift", "discordstatus.com",
@@ -109,6 +109,11 @@ namespace DRBypass
                     target = reqLine[1];
                     var (host, port) = SplitHostPort(target, 443);
                     await HandleConnect(cs, client.Client, host, port, leftover, u => upstream = u).ConfigureAwait(false);
+                }
+                else if (reqLine[1].StartsWith("/"))
+                {
+                    target = reqLine[1];
+                    await ServeLocal(cs, reqLine[1]).ConfigureAwait(false);
                 }
                 else
                 {
@@ -211,6 +216,34 @@ namespace DRBypass
             await us.WriteAsync(hb, 0, hb.Length).ConfigureAwait(false);
             if (leftover.Length > 0) await us.WriteAsync(leftover, 0, leftover.Length).ConfigureAwait(false);
             await Pump(cs, us, up.Client, clientSock).ConfigureAwait(false);
+        }
+
+        /// <summary>Tarayicilar icin PAC betigi: sadece Discord/Roblox proxy'ye, gerisi DIRECT.</summary>
+        public string BuildPac()
+        {
+            string other = SystemProxy.UpstreamProxy != null ? $"PROXY {SystemProxy.UpstreamProxy}; DIRECT" : "DIRECT";
+            var list = string.Join(",", SplitSuffixes.Select(d => "\"" + d + "\""));
+            return "function FindProxyForURL(url, host) {\n" +
+                   "  host = host.toLowerCase();\n" +
+                   $"  var d = [{list}];\n" +
+                   "  for (var i = 0; i < d.length; i++) {\n" +
+                   $"    if (host == d[i] || dnsDomainIs(host, \".\" + d[i])) return \"PROXY 127.0.0.1:{Port}; DIRECT\";\n" +
+                   "  }\n" +
+                   $"  return \"{other}\";\n" +
+                   "}\n";
+        }
+
+        private async Task ServeLocal(NetworkStream cs, string path)
+        {
+            if (path.Split('?')[0].Equals("/proxy.pac", StringComparison.OrdinalIgnoreCase))
+            {
+                var body = Encoding.ASCII.GetBytes(BuildPac());
+                await WriteAscii(cs, "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\n" +
+                                     $"Cache-Control: no-cache\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n").ConfigureAwait(false);
+                await cs.WriteAsync(body, 0, body.Length).ConfigureAwait(false);
+                return;
+            }
+            await WriteAscii(cs, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").ConfigureAwait(false);
         }
 
         private static async Task SendFirst(NetworkStream us, byte[] first, string host, bool split)

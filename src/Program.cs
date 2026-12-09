@@ -31,6 +31,7 @@ namespace DRBypass
                     if (command != null) SendToRunning(command);
                     return 0;
                 }
+                if (command != null && command.StartsWith("quit")) return 0; // calisan kopya yok
                 return RunMain(args, command);
             }
         }
@@ -41,6 +42,7 @@ namespace DRBypass
             int i = Array.FindIndex(args, a => a.Equals("--roblox", StringComparison.OrdinalIgnoreCase));
             if (i >= 0) return "roblox\t" + (i + 1 < args.Length ? args[i + 1] : "");
             if (args.Any(a => a.Equals("--discord", StringComparison.OrdinalIgnoreCase))) return "discord\t";
+            if (args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase))) return "quit\t";
             return null;
         }
 
@@ -70,6 +72,8 @@ namespace DRBypass
             if (manualStart && !Integration.IsAutostartEnabled())
                 Integration.SetAutostart(true);
             Integration.EnsureRobloxProtocol();
+            if (SystemProxy.BrowserEnabled) SystemProxy.Enable(proxy.Port);
+            Application.ApplicationExit += (s, e) => SystemProxy.Disable();
 
             var watcher = new Watcher(proxy.Port);
             if (command != null) Execute(watcher, command);
@@ -90,6 +94,9 @@ namespace DRBypass
                     break;
                 case "discord":
                     watcher.LaunchDiscord();
+                    break;
+                case "quit":
+                    TrayApp.Current?.Quit();
                     break;
             }
         }

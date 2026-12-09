@@ -2,7 +2,7 @@
 
 Discord ve Roblox için sürücüsüz erişim aracı. Tek `.exe`, yönetici izni gerekmez, **WinDivert kullanmaz**.
 
-Sadece Discord ve Roblox'un trafiğine dokunur. FiveM, Valorant, diğer oyunlar, tarayıcı ve ödeme sayfaları hiç etkilenmez.
+Sadece Discord ve Roblox'a dokunur: uygulamalar ve tarayıcıda `discord.com` / `roblox.com`. FiveM, Valorant, diğer oyunlar, diğer siteler ve ödeme sayfaları hiç etkilenmez.
 
 ## Neden gerekli?
 
@@ -20,6 +20,7 @@ Bu yüzden yalnızca DNS değiştirmek yetmiyor.
 - Discord/Roblox alan adlarında TLS ClientHello kaydını SNI'nin ortasından **iki TLS kaydına böler**. Bu geçerli bir TLS'tir, ama DPI alan adını göremez.
 - **Discord** `--proxy-server` bayrağı ile, **Roblox** ise `HTTPS_PROXY` ortam değişkeni ile bu proxy'ye yönlendirilir. Bu ayar sadece o süreçlere verilir; sistem proxy'si, DNS veya hosts dosyası değişmez.
 - Discord veya Roblox başka bir yoldan bypass olmadan açılırsa (görev çubuğu, Windows açılışı, güncelleme sonrası yeniden başlama, `roblox://` bağlantısı), izleyici bunu yakalar ve aynı argümanlarla bypass açık şekilde yeniden başlatır.
+- **Tarayıcı:** Windows'un "kurulum betiği" (PAC) ayarı `http://127.0.0.1:18890/proxy.pac` yapılır. Betik sadece Discord/Roblox alan adlarını proxy'ye, geri kalan her şeyi `DIRECT` gönderir. Chrome, Edge, Opera, Brave ve Firefox (varsayılan "sistem proxy ayarlarını kullan") bunu kullanır. Program kapanınca önceki ayar geri yüklenir; program çökse bile PAC'e ulaşamayan tarayıcı doğrudan bağlanır.
 - Listede olmayan bir alan adı ilk denemede RST alırsa, bölme ile otomatik tekrar denenir ve öğrenilir. Diğer alan adları (Stripe, banka 3DS vb.) olduğu gibi geçer.
 
 Roblox sürecine enjeksiyon, bellek okuma veya hook yapılmaz. Hyperion/ban riski oluşturacak bir şey yoktur.
@@ -40,9 +41,10 @@ GooDpi, GoodbyeDPI veya zapret varsa kapat ve başlangıçtan kaldır. Hepsi bir
 | Menü | İşlev |
 |---|---|
 | Discord'u aç / Roblox'u aç | Uygulamayı bypass ile başlatır |
+| Tarayıcıda da etkin | Tarayıcıda discord.com / roblox.com erişimini açar/kapatır |
 | Windows açılışında başlat | Açılışta otomatik çalışmayı açar/kapatır |
 | Log dosyasını aç | `%LOCALAPPDATA%\DRBypass\log.txt` |
-| Kaldır (ayarları geri al) | Otomatik başlatmayı kapatır, `roblox://` bağlantılarını Roblox'a geri verir |
+| Kaldır (ayarları geri al) | Otomatik başlatmayı kapatır, tarayıcı proxy ayarını ve `roblox://` bağlantılarını eski haline getirir |
 | Çıkış | Programı kapatır (açık Discord/Roblox'un bağlantısı kopar) |
 
 ## Kaldırma
@@ -51,10 +53,14 @@ Tepsiden **Kaldır (ayarları geri al)** seç, sonra exe'yi sil. Program sadece 
 
 - `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DRBypass`
 - `HKCU\Software\Classes\roblox-player` ve `HKCU\Software\Classes\roblox` komutları
+- Windows internet seçenekleri → "Kurulum betiği kullan" (sadece program açıkken)
+- `HKCU\Software\DRBypass` (tarayıcı ayarı)
+
+Komut satırından kapatmak için: `DRBypass.exe --quit`
 
 ## Sınırlar
 
-- Tarayıcıda `discord.com` / `roblox.com` hâlâ engelli kalır. Bilerek böyle: sadece uygulamalar etkilenir.
+- Firefox'ta proxy ayarı "Sistem proxy ayarlarını kullan" dışında bir şeye çevrildiyse tarayıcı desteği Firefox'ta çalışmaz.
 - Discord Stable desteklenir (PTB/Canary değil). Microsoft Store Roblox sürümü desteklenmez, roblox.com'dan kurulan sürüm gerekir.
 - Ses, yayın ve oyun verisi (UDP) proxy'den geçmez, doğrudan gider. ISS bunları şu an engellemiyor.
 

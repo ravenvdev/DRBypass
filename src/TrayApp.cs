@@ -14,10 +14,14 @@ namespace DRBypass
         private readonly NotifyIcon _icon;
         private readonly ToolStripMenuItem _status;
         private readonly ToolStripMenuItem _autostart;
+        private readonly ToolStripMenuItem _browser;
         private readonly Control _ui;
+
+        public static TrayApp Current { get; private set; }
 
         public TrayApp(ProxyServer proxy, Watcher watcher, bool firstRun)
         {
+            Current = this;
             _proxy = proxy;
             _watcher = watcher;
             _ui = new Control();
@@ -25,6 +29,7 @@ namespace DRBypass
 
             _status = new ToolStripMenuItem { Enabled = false };
             _autostart = new ToolStripMenuItem("Windows açılışında başlat", null, (s, e) => ToggleAutostart());
+            _browser = new ToolStripMenuItem("Tarayıcıda da etkin (discord.com, roblox.com)", null, (s, e) => ToggleBrowser());
 
             var menu = new ContextMenuStrip();
             menu.Items.Add(new ToolStripMenuItem($"DR Bypass (port {_proxy.Port})") { Enabled = false });
@@ -33,6 +38,7 @@ namespace DRBypass
             menu.Items.Add("Discord'u aç", null, (s, e) => _watcher.LaunchDiscord());
             menu.Items.Add("Roblox'u aç", null, (s, e) => _watcher.LaunchRoblox());
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_browser);
             menu.Items.Add(_autostart);
             menu.Items.Add("Log dosyasını aç", null, (s, e) => OpenLog());
             menu.Items.Add("Kaldır (ayarları geri al)", null, (s, e) => Uninstall());
@@ -67,12 +73,22 @@ namespace DRBypass
             string r = _watcher.RobloxRunning ? "açık" : "kapalı";
             _status.Text = $"Discord: {d}  |  Roblox: {r}";
             _autostart.Checked = Integration.IsAutostartEnabled();
+            _browser.Checked = SystemProxy.BrowserEnabled;
             _icon.Text = $"DR Bypass - Discord {d}, Roblox {r}";
         }
 
         private void ToggleAutostart()
         {
             Integration.SetAutostart(!Integration.IsAutostartEnabled());
+            RefreshMenu();
+        }
+
+        private void ToggleBrowser()
+        {
+            bool on = !SystemProxy.BrowserEnabled;
+            SystemProxy.BrowserEnabled = on;
+            if (on) SystemProxy.Enable(_proxy.Port);
+            else SystemProxy.Disable();
             RefreshMenu();
         }
 
@@ -84,11 +100,12 @@ namespace DRBypass
         private void Uninstall()
         {
             var ok = MessageBox.Show(
-                "Windows açılışında başlatma kapatılacak ve roblox:// bağlantıları Roblox'a geri verilecek. Program kapanacak.\n\nDevam edilsin mi?",
+                "Windows açılışında başlatma kapatılacak, tarayıcı proxy ayarı ve roblox:// bağlantıları eski haline dönecek. Program kapanacak.\n\nDevam edilsin mi?",
                 "DR Bypass", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (ok != DialogResult.Yes) return;
             Integration.SetAutostart(false);
             Integration.RestoreRobloxProtocol();
+            SystemProxy.Disable();
             ExitApp();
         }
 
@@ -101,8 +118,17 @@ namespace DRBypass
                     "DR Bypass", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (ok != DialogResult.Yes) return;
             }
+            Shutdown();
+        }
+
+        /// <summary>Sorusuz kapanis (--quit komutu).</summary>
+        public void Quit() => OnUi(Shutdown);
+
+        private void Shutdown()
+        {
             _icon.Visible = false;
             _watcher.Dispose();
+            SystemProxy.Disable();
             _proxy.Stop();
             Log.Info("Cikis");
             ExitThread();
