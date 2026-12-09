@@ -30,7 +30,7 @@ Roblox sürecine enjeksiyon, bellek okuma veya hook yapılmaz. Hyperion/ban risk
 1. [Releases](../../releases) sayfasından `DRBypass.exe` indir.
 2. Sabit bir klasöre koy (örnek: `%LOCALAPPDATA%\Programs\DRBypass\`).
 3. Çift tıkla. Sağ alttaki tepside yeşil **DR** simgesi çıkar.
-4. İlk çalıştırmada **Windows açılışında başlat** otomatik açılır.
+4. İlk çalıştırmada **Windows açılışında başlat** otomatik açılır. Görev Zamanlayıcı'ya "oturum açılınca" görevi (`DRBypass`) ve yedek olarak Run kaydı eklenir. Windows bazen Run kayıtlarını sessizce atladığı için asıl yol görevdir.
 
 Sonrasında Discord ve Roblox'u her zamanki gibi aç. Program devreye kendisi girer.
 
@@ -52,6 +52,7 @@ GooDpi, GoodbyeDPI veya zapret varsa kapat ve başlangıçtan kaldır. Hepsi bir
 Tepsiden **Kaldır (ayarları geri al)** seç, sonra exe'yi sil. Program sadece şunlara dokunur (hepsi `HKCU`, yönetici gerekmez):
 
 - `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DRBypass`
+- Görev Zamanlayıcı → `DRBypass` (sadece bu kullanıcı, yönetici yetkisi yok)
 - `HKCU\Software\Classes\roblox-player` ve `HKCU\Software\Classes\roblox` komutları
 - Windows internet seçenekleri → "Kurulum betiği kullan" (sadece program açıkken)
 - `HKCU\Software\DRBypass` (tarayıcı ayarı)

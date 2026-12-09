@@ -71,6 +71,8 @@ namespace DRBypass
             bool manualStart = !args.Any(a => a.Equals("--autostart", StringComparison.OrdinalIgnoreCase)) && command == null;
             if (manualStart && !Integration.IsAutostartEnabled())
                 Integration.SetAutostart(true);
+            else
+                Task.Run(() => Integration.RefreshAutostart());
             Integration.EnsureRobloxProtocol();
             if (SystemProxy.BrowserEnabled) SystemProxy.Enable(proxy.Port);
             Application.ApplicationExit += (s, e) => SystemProxy.Disable();
